@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GEOD201 Exam Venue Checker – University of Ghana</title>
+<meta name="description" content="Check your GEOD201 interim assessment venue, time and date using your index number.">
+<style>
+:root{--bg:#f5f6fa;--card:#fff;--text:#1a1d29;--muted:#667085;--accent:#0b3d91;--accent2:#e8eefc;--ok:#067647;--okbg:#e7f6ee;--warn:#b54708;--warnbg:#fff4e5;--border:#e1e4ec}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1220;--card:#181c2e;--text:#eef0f7;--muted:#9aa3b8;--accent:#7aa2ff;--accent2:#232a48;--ok:#5fd39a;--okbg:#12301f;--warn:#ffb86b;--warnbg:#3a2a12;--border:#2a3050}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+header{text-align:center;margin:12px 0 20px}
+header h1{font-size:1.4rem;margin:0 0 4px}
+header p{margin:0;color:var(--muted);font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:16px}
+label{font-weight:600;display:block;margin-bottom:8px}
+.row{display:flex;gap:8px}
+input{flex:1;min-width:0;font-size:1.1rem;padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);letter-spacing:.05em}
+input:focus{outline:2px solid var(--accent);border-color:transparent}
+button{font-size:1rem;font-weight:600;padding:12px 18px;border:0;border-radius:10px;background:var(--accent);color:#fff;cursor:pointer}
+@media (prefers-color-scheme:dark){button{color:#0f1220}}
+.hint{color:var(--muted);font-size:.8rem;margin-top:8px}
+.result{border-left:5px solid var(--ok);background:var(--okbg)}
+.result h2{margin:0 0 10px;font-size:1.15rem}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;font-size:.95rem}
+.kv span:nth-child(odd){color:var(--muted)}
+.kv span:nth-child(even){font-weight:600}
+.warn{border-left:5px solid var(--warn);background:var(--warnbg)}
+.also{margin-top:14px;padding-top:12px;border-top:1px dashed var(--border);font-size:.88rem}
+.also h3{font-size:.9rem;margin:0 0 6px}
+.also div{margin-bottom:6px}
+.note{font-size:.8rem;color:var(--muted);margin-top:12px}
+details summary{cursor:pointer;font-weight:600}
+.tbl{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:.8rem;min-width:560px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+th{background:var(--accent2);position:sticky;top:0}
+footer{text-align:center;color:var(--muted);font-size:.75rem;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Exam Venue Checker</h1>
+    <p>University of Ghana · Interim Assessment, First Semester 2026/2027<br>GEOD201 – Introduction to Geography · Online Onsite</p>
+  </header>
+
+  <div class="card">
+    <label for="idx">Enter your index number</label>
+    <div class="row">
+      <input id="idx" type="text" inputmode="numeric" maxlength="12" placeholder="e.g. 22440230" autocomplete="off">
+      <button id="go">Check</button>
+    </div>
+    <div class="hint">Numbers only (8 digits).</div>
+  </div>
+
+  <div id="out"></div>
+
+  <div class="card">
+    <details>
+      <summary>View full venue list</summary>
+      <div class="tbl"><table id="tbl"></table></div>
+    </details>
+  </div>
+
+  <footer>Built from the published timetable. Always confirm with the official notice from your department.</footer>
+</div>
+
+<script>
+const DATA = [
+  // centre, hall, campus, count, cumulative, from, to, time
+  ["Balme Lab Centre","Balme-Knowledge Commons","Main Campus",25,25,11012417,22436981,"9:30"],
+  ["Balme Lab Centre","Balme-IAC Training Lab","Main Campus",28,53,22436990,22440213,"9:30"],
+  ["GIS Lab Centre","Dep't of Geography & Resource Dev.","City Campus",45,45,11115824,22476819,"9:30"],
+  ["Dep't of Information Studies Lab Centre","Dept. of Information Studies Lab","Main Campus",20,73,22440230,22442303,"9:30"],
+  ["Dep't of Information Studies Lab Centre","Dept. of Information Studies Lab","City Campus",17,62,22477871,22495425,"9:30"],
+  ["COE/SCDE Lab Centre","J. R. A ICT Centre (Next to Kofi)","Main Campus",25,98,22442340,22444560,"9:30"],
+  ["COE/SCDE Lab Centre","CoE-SCDE Lab","Main Campus",18,116,22444648,22448241,"9:30"],
+  ["COE/SCDE Lab Centre","School of Communication Studies","Main Campus",22,138,22448434,22451792,"9:30"],
+  ["Akuafo Hall Lab","Akuafo Hall Lab","Main Campus",25,163,22451817,22454450,"9:30"],
+  ["UGITD/UGCS Lab Centre","UGITD Lab 3 - Main","Main Campus",115,278,22454482,22468323,"10:30"],
+  ["UGITD/UGCS Lab Centre","UGITD Lab 4A","Main Campus",35,313,22468374,22472312,"10:30"],
+  ["UGITD/UGCS Lab Centre","UGITD Lab 4B","Main Campus",35,348,22472519,22475494,"10:30"],
+  ["Balme Lab Centre","Balme-Knowledge Commons","Main Campus",115,463,22475910,22488848,"10:30"],
+  ["Balme Lab Centre","Balme-IAC Training Lab","Main Campus",28,491,22488985,22491910,"10:30"],
+  ["Balme Lab Centre","J. R. A ICT Centre (Next to Kofi)","Main Campus",26,517,22491936,22495322,"10:30"]
+];
+const COURSE = "GEOD201 – Introduction to Geography";
+const DATE = "5 December (05-12)";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function card(r, title){
+  return `<div class="card result"><h2>${title}</h2>
+  <div class="kv">
+    <span>Course</span><span>${COURSE}</span>
+    <span>Date</span><span>${DATE}</span>
+    <span>Time</span><span>${r[7]}</span>
+    <span>Centre</span><span>${esc(r[0])}</span>
+    <span>Venue</span><span>${esc(r[1])}</span>
+    <span>Campus</span><span>${esc(r[2])}</span>
+    <span>Index range</span><span>${r[5]} – ${r[6]}</span>
+  </div></div>`;
+}
+
+function check(){
+  const v = $("idx").value.replace(/\D/g,"");
+  const out = $("out");
+  if(v.length < 6){
+    out.innerHTML = `<div class="card warn">Please enter a valid index number.</div>`;
+    return;
+  }
+  const n = Number(v);
+  const hits = DATA.filter(r => n >= r[5] && n <= r[6])
+                   .sort((a,b) => (a[6]-a[5]) - (b[6]-b[5]));
+  if(!hits.length){
+    out.innerHTML = `<div class="card warn"><strong>No venue found for ${esc(v)}.</strong><br>
+      Check the number and try again, or confirm with your department / course coordinator.</div>`;
+    return;
+  }
+  let html = card(hits[0], "Your venue");
+  if(hits.length > 1){
+    html += `<div class="card"><div class="also"><h3>Your number also falls in other listed ranges:</h3>` +
+      hits.slice(1).map(r => `<div>• ${esc(r[1])} (${esc(r[2])}) – ${r[7]}</div>`).join("") +
+      `</div><div class="note">The published ranges overlap, so the most specific one is shown first. Please confirm with your department.</div></div>`;
+  } else {
+    html += `<div class="note" style="margin:-4px 4px 16px">Arrive early with your student ID.</div>`;
+  }
+  out.innerHTML = html;
+}
+
+$("go").addEventListener("click", check);
+$("idx").addEventListener("keydown", e => { if(e.key === "Enter") check(); });
+
+$("tbl").innerHTML =
+  "<tr><th>Centre</th><th>Venue</th><th>Campus</th><th>No.</th><th>Index range</th><th>Time</th></tr>" +
+  DATA.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${r[3]}</td><td>${r[5]}–${r[6]}</td><td>${r[7]}</td></tr>`).join("");
+</script>
+</body>
+</html>
